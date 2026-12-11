@@ -1,10 +1,9 @@
-"""Runs every implemented algorithm on one input file and prints a comparison.
 
-    python main.py data/basic.csv --quantum 2 --context-switch 1 --aging 5
-"""
 import argparse
 
 from scheduler import module1_fcfs_sjf, module2_rr_priority, module3_mlfq
+from scheduler.models import CS
+from scheduler.module3_mlfq import with_context_switches
 from scheduler.loader import load_processes
 
 ALL_ALGORITHMS = {
@@ -18,19 +17,24 @@ def run_all(processes, params):
     results, skipped = [], []
     for name, algorithm in ALL_ALGORITHMS.items():
         try:
-            results.append(algorithm(processes, params))
+            result = algorithm(processes, params)
         except NotImplementedError:
             skipped.append(name)
+            continue
+        if params["context_switch"] > 0:
+            result = with_context_switches(result, processes, params["context_switch"])
+        results.append(result)
     return results, skipped
 
 
 def print_table(results):
-    header = f"{'Algorithm':<16}{'Avg WT':>9}{'Avg TAT':>9}{'Avg RT':>9}{'CPU %':>8}{'Finish':>8}"
+    header = f"{'Algorithm':<16}{'Avg WT':>9}{'Avg TAT':>9}{'Avg RT':>9}{'CPU %':>8}{'Finish':>8}{'Switches':>10}"
     print(header)
     print("-" * len(header))
     for r in results:
         print(f"{r.algorithm:<16}{r.avg_waiting:>9.2f}{r.avg_turnaround:>9.2f}"
-              f"{r.avg_response:>9.2f}{r.cpu_utilisation:>8.1f}{r.total_time:>8}")
+              f"{r.avg_response:>9.2f}{r.cpu_utilisation:>8.1f}{r.total_time:>8}"
+              f"{sum(1 for s in r.timeline if s.pid == CS):>10}")
 
 
 def main():
