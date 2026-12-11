@@ -1,5 +1,5 @@
 """Module 2: Round Robin and Priority with aging
-Owner: <full name> (<GitHub username>)
+Owner:Larbi Daniel Dwamena  (Daniel gif4)
 
 Use params["quantum"] for Round Robin and params["aging"] for Priority
 (every `aging` time units a waiting process gains 1 priority level;
