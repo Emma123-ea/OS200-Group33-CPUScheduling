@@ -12,8 +12,18 @@ from scheduler.models import IDLE, Slice, build_result
 
 
 def fcfs(processes, params):
-    # TODO: run processes in arrival order, no preemption
-    raise NotImplementedError
+    queue = sorted(processes, key=lambda p: p.arrival)
+    time = 0
+    timeline = []
+
+    for p in queue:
+        if time < p.arrival:
+            timeline.append(Slice(IDLE, time, p.arrival))
+            time = p.arrival
+        timeline.append(Slice(p.pid, time, time + p.burst))
+        time += p.burst
+
+    return build_result("FCFS", processes, timeline)
 
 
 def sjf(processes, params):
