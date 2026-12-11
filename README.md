@@ -1,6 +1,6 @@
 # OS200 CPU Scheduling Simulator
 
-Group NN, Valley View University, Operating Systems, Fall 2026.
+Group 33, Valley View University, Operating Systems, Fall 2026.
 
 Simulates CPU scheduling algorithms on process lists read from CSV files,
 compares them in one table, and draws Gantt charts.
