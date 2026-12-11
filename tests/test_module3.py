@@ -34,3 +34,20 @@ def test_mlfq_idle_gap():
     procs = [Process("A", 0, 1), Process("B", 4, 1)]
     r = mlfq(procs, {"quantum": 2})
     assert r.timeline == [Slice("A", 0, 1), Slice(IDLE, 1, 4), Slice("B", 4, 5)]
+
+
+
+def test_context_switch_inserted_between_different_processes():
+    from scheduler.models import CS
+    from scheduler.module3_mlfq import add_context_switches
+    timeline = [Slice("A", 0, 2), Slice("B", 2, 4), Slice("A", 4, 7)]
+    assert add_context_switches(timeline, 1) == [
+        Slice("A", 0, 2), Slice(CS, 2, 3), Slice("B", 3, 5),
+        Slice(CS, 5, 6), Slice("A", 6, 9)]
+
+
+def test_no_switch_cost_when_zero_or_same_process():
+    from scheduler.module3_mlfq import add_context_switches
+    timeline = [Slice("A", 0, 2), Slice(IDLE, 2, 4), Slice("B", 4, 5)]
+    assert add_context_switches(timeline, 0) == timeline
+    assert add_context_switches([Slice("A", 0, 3)], 2) == [Slice("A", 0, 3)]
