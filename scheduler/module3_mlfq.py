@@ -44,7 +44,47 @@ def mlfq(processes, params):
         else:
             timeline.append(Slice(pid, start, start + 1))
 
-    raise NotImplementedError    # remove when the function is finished
+    admit(time)
+    while finished < len(processes):
+        # 1. Preempt: a higher queue has work, so the running process
+        #    goes to the back of its own queue (no demotion).
+        if current is not None and any(queues[i] for i in range(level[current])):
+            queues[level[current]].append(current)
+            current = None
+
+        # 2. Pick: take the front process of the highest non-empty queue.
+        if current is None:
+            for i in range(3):
+                if queues[i]:
+                    current = queues[i].popleft()
+                    used = 0
+                    break
+
+        # 3. Idle: nothing is ready, so the CPU waits one unit.
+        if current is None:
+            record(IDLE, time)
+            time += 1
+            admit(time)
+            continue
+
+        # 4. Run the chosen process for one time unit.
+        record(current, time)
+        time += 1
+        remaining[current] -= 1
+        used += 1
+        admit(time)    # new arrivals join before a demoted process
+
+        # 5. Finished, or used the whole quantum (drop one level).
+        lvl = level[current]
+        if remaining[current] == 0:
+            finished += 1
+            current = None
+        elif quanta[lvl] is not None and used == quanta[lvl]:
+            level[current] = min(lvl + 1, 2)
+            queues[level[current]].append(current)
+            current = None
+
+    return build_result("MLFQ", processes, timeline)
 
 
 def add_context_switches(timeline, cost):
