@@ -1,20 +1,35 @@
 """Module 3: MLFQ and context-switch cost
-Owner: <full name> (<GitHub username>)
+Owner: Emmanuel Amponsah (Emma123-ea)
 
-MLFQ suggestion: 3 queues. Q0 RR quantum params["quantum"], Q1 RR quantum
+MLFQ: 3 queues. Q0 RR quantum params["quantum"], Q1 RR quantum
 2 x that, Q2 FCFS. A process that uses its whole quantum drops one level.
+A process in a lower queue is preempted when a higher queue gets work;
+it goes to the back of its own queue without dropping.
 
 Context-switch cost: add a Slice(CS, start, end) of length
 params["context_switch"] each time the CPU changes from one process to a
 different process. build_result already excludes CS time from CPU
 utilisation, so the comparison table will show the cost automatically.
 """
+from collections import deque
 from scheduler.models import CS, IDLE, Slice, build_result
 
 
 def mlfq(processes, params):
-    # TODO
-    raise NotImplementedError
+    q = params["quantum"]
+    quanta = [q, 2 * q, None]            # Q0, Q1, Q2 (None = FCFS, no limit)
+    queues = [deque(), deque(), deque()]
+    remaining = {p.pid: p.burst for p in processes}
+    level = {p.pid: 0 for p in processes}
+    arrivals = sorted(processes, key=lambda p: p.arrival)
+    next_arrival = 0
+    time = 0
+    finished = 0
+    current = None    # pid running now
+    used = 0          # units it has used of its current quantum
+    timeline = []
+
+    raise NotImplementedError    # remove when the function is finished
 
 
 def add_context_switches(timeline, cost):
