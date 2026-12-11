@@ -1,5 +1,5 @@
 """Module 1: FCFS and SJF / SRTF
-Owner: <full name> (<GitHub username>)
+Owner: Frank Adu (adufrank-alt)
 
 Each function takes the process list and a params dict, and returns
 build_result(name, processes, timeline). See models.py for the contract.
@@ -27,8 +27,24 @@ def fcfs(processes, params):
 
 
 def sjf(processes, params):
-    # TODO: non-preemptive, pick the shortest burst among arrived processes
-    raise NotImplementedError
+    waiting = list(processes)    # not started yet, in CSV order
+    time = 0
+    timeline = []
+
+    while waiting:
+        ready = [p for p in waiting if p.arrival <= time]
+        if not ready:
+            next_time = min(p.arrival for p in waiting)
+            timeline.append(Slice(IDLE, time, next_time))
+            time = next_time
+            continue
+
+        p = min(ready, key=lambda p: (p.burst, p.arrival))
+        timeline.append(Slice(p.pid, time, time + p.burst))
+        time += p.burst
+        waiting.remove(p)
+
+    return build_result("SJF", processes, timeline)
 
 
 def srtf(processes, params):
