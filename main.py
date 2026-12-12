@@ -1,4 +1,7 @@
+"""Runs every implemented algorithm on one input file and prints a comparison.
 
+    python main.py data/basic.csv --quantum 2 --context-switch 1 --aging 5
+"""
 import argparse
 
 from scheduler import module1_fcfs_sjf, module2_rr_priority, module3_mlfq
@@ -43,6 +46,7 @@ def main():
     parser.add_argument("--quantum", type=int, default=2)
     parser.add_argument("--context-switch", type=int, default=0)
     parser.add_argument("--aging", type=int, default=0)
+    parser.add_argument("--chart", action="store_true", help="show Gantt charts")
     args = parser.parse_args()
 
     if args.quantum < 1:
@@ -59,6 +63,9 @@ def main():
         print_table(results)
     if skipped:
         print(f"\nNot implemented yet: {', '.join(skipped)}")
+    if args.chart and results:
+        from scheduler.chart import show_results
+        show_results(results, processes)
 
 
 if __name__ == "__main__":
