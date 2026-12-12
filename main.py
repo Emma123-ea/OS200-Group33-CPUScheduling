@@ -1,6 +1,8 @@
 """Runs every implemented algorithm on one input file and prints a comparison.
 
     python main.py data/basic.csv --quantum 2 --context-switch 1 --aging 5
+    python main.py data/basic.csv --chart     (Gantt charts)
+    python main.py data/basic.csv --live      (live window with sliders)
 """
 import argparse
 
@@ -47,6 +49,8 @@ def main():
     parser.add_argument("--context-switch", type=int, default=0)
     parser.add_argument("--aging", type=int, default=0)
     parser.add_argument("--chart", action="store_true", help="show Gantt charts")
+    parser.add_argument("--live", action="store_true",
+                        help="open the live window with sliders for quantum, switch cost and aging")
     args = parser.parse_args()
 
     if args.quantum < 1:
@@ -66,6 +70,11 @@ def main():
     if args.chart and results:
         from scheduler.chart import show_results
         show_results(results, processes)
+    if args.live:
+        from pathlib import Path
+        from scheduler.interactive import run_interactive
+        csv_files = sorted(Path(args.input).parent.glob("*.csv"))
+        run_interactive(csv_files, args.input, params, run_all, load_processes)
 
 
 if __name__ == "__main__":
