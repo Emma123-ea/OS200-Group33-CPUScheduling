@@ -1,2 +1,49 @@
-matplotlib>=3.7
-pytest>=7
+
+def priority_aging(procs, params):
+    aging = params.get("aging", 0)          # 0 = aging off
+    order = {p.pid: i for i, p in enumerate(procs)}   # CSV order
+    remaining = {p.pid: p.burst for p in procs}
+    eff_prio = {p.pid: p.priority for p in procs}
+    waited = {p.pid: 0 for p in procs}
+    finish = {}
+    ticks = []
+    t = 0
+
+    while any(r > 0 for r in remaining.values()):
+        ready = [p for p in procs
+                 if p.arrival <= t and remaining[p.pid] > 0]
+        if not ready:
+            ticks.append(IDLE)
+            t += 1
+            continue
+
+        best = min(ready, key=lambda p: (eff_prio[p.pid],
+                                         p.arrival,
+                                         order[p.pid]))
+        ticks.append(best.pid)
+        remaining[best.pid] -= 1
+        waited[best.pid] = 0
+        t += 1
+        if remaining[best.pid] == 0:
+            finish[best.pid] = t
+
+        # aging: everyone else who was ready and waiting
+        if aging:
+            for p in ready:
+                if p.pid != best.pid:
+                    waited[p.pid] += 1
+                    if waited[p.pid] == aging:
+                        eff_prio[p.pid] -= 1
+                        waited[p.pid] = 0
+
+    # merge consecutive ticks into slices
+    timeline = []
+    start = 0
+    for i in range(1, len(ticks) + 1):
+        if i == len(ticks) or ticks[i] != ticks[start]:
+            timeline.append(Slice(ticks[start], start, i))
+            start = i
+
+    waiting = {p.pid: finish[p.pid] - p.arrival - p.burst for p in procs}
+    avg = sum(waiting.values()) / len(waiting)
+    return Result(timeline, waiting, avg)   # match round_robin's return
