@@ -58,7 +58,6 @@ def priority_aging(procs, params):
     remaining = {p.pid: p.burst for p in procs}
     eff_prio = {p.pid: p.priority for p in procs}
     waited = {p.pid: 0 for p in procs}
-    finish = {}
     ticks = []
     t = 0
 
@@ -77,8 +76,6 @@ def priority_aging(procs, params):
         remaining[best.pid] -= 1
         waited[best.pid] = 0
         t += 1
-        if remaining[best.pid] == 0:
-            finish[best.pid] = t
 
         if aging:
             for p in ready:
@@ -96,3 +93,6 @@ def priority_aging(procs, params):
             start = i
 
     return build_result("Priority", procs, timeline)
+
+
+ALGORITHMS = {"RR": round_robin, "Priority": priority_aging}
