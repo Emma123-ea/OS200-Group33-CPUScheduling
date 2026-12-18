@@ -1,9 +1,5 @@
 """Module 2: Round Robin and Priority with aging
 Owner: Larbi Daniel Dwamena (Daniel-gif4)
-
-Use params["quantum"] for Round Robin and params["aging"] for Priority
-(every `aging` time units a waiting process gains 1 priority level;
-0 means no aging). Lower priority number = higher priority.
 """
 from collections import deque
 from scheduler.models import IDLE, Slice, build_result
@@ -52,47 +48,38 @@ def round_robin(processes, params):
     return build_result("RR", processes, timeline)
 
 
-def priority_aging(procs, params):
-    aging = params.get("aging", 0)          # 0 = aging off
-    order = {p.pid: i for i, p in enumerate(procs)}   # CSV order
-    remaining = {p.pid: p.burst for p in procs}
-    eff_prio = {p.pid: p.priority for p in procs}
-    waited = {p.pid: 0 for p in procs}
-    ticks = []
-    t = 0
+def priority_aging(processes, params):
+    """Non-preemptive priority scheduling with aging.
 
-    while any(r > 0 for r in remaining.values()):
-        ready = [p for p in procs
-                 if p.arrival <= t and remaining[p.pid] > 0]
+    Lower priority number = more important. Every `aging` time units a
+    process has waited since it arrived, its effective priority improves by
+    1 (so old, low-priority jobs cannot starve). aging = 0 turns aging off.
+    Ties: earlier arrival, then CSV order.
+    """
+    aging = params.get("aging", 0)
+    waiting = list(processes)    # not started yet, in CSV order
+    order = {p.pid: i for i, p in enumerate(processes)}
+    time = 0
+    timeline = []
+
+    def effective(p):
+        boost = (time - p.arrival) // aging if aging > 0 else 0
+        return p.priority - boost
+
+    while waiting:
+        ready = [p for p in waiting if p.arrival <= time]
         if not ready:
-            ticks.append(IDLE)
-            t += 1
+            next_time = min(p.arrival for p in waiting)
+            timeline.append(Slice(IDLE, time, next_time))
+            time = next_time
             continue
 
-        best = min(ready, key=lambda p: (eff_prio[p.pid],
-                                         p.arrival,
-                                         order[p.pid]))
-        ticks.append(best.pid)
-        remaining[best.pid] -= 1
-        waited[best.pid] = 0
-        t += 1
+        p = min(ready, key=lambda p: (effective(p), p.arrival, order[p.pid]))
+        timeline.append(Slice(p.pid, time, time + p.burst))
+        time += p.burst
+        waiting.remove(p)
 
-        if aging:
-            for p in ready:
-                if p.pid != best.pid:
-                    waited[p.pid] += 1
-                    if waited[p.pid] == aging:
-                        eff_prio[p.pid] -= 1
-                        waited[p.pid] = 0
-
-    timeline = []
-    start = 0
-    for i in range(1, len(ticks) + 1):
-        if i == len(ticks) or ticks[i] != ticks[start]:
-            timeline.append(Slice(ticks[start], start, i))
-            start = i
-
-    return build_result("Priority", procs, timeline)
+    return build_result("Priority+Aging", processes, timeline)
 
 
-ALGORITHMS = {"RR": round_robin, "Priority": priority_aging}
+ALGORITHMS = {"RR": round_robin, "Priority+Aging": priority_aging}

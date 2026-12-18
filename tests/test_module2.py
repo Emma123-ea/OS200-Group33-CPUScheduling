@@ -3,30 +3,6 @@ from scheduler.models import IDLE, Process, Slice
 from scheduler.module2_rr_priority import round_robin, priority_aging
 
 
-def test_priority_preempts_on_arrival():
-    procs = [Process("P1", 0, 6, 3), Process("P2", 1, 2, 1)]
-    r = priority_aging(procs, {"aging": 0})
-    assert r.timeline == [Slice("P1", 0, 1), Slice("P2", 1, 3), Slice("P1", 3, 8)]
-    assert r.waiting == {"P1": 2, "P2": 0}
-    assert r.avg_waiting == 1.0
-
-
-def test_aging_lets_waiting_process_overtake():
-    # P2 waits 2 ticks -> prio 1 (ties P1, loses tie-break),
-    # waits 2 more -> prio 0, now strictly better than P1.
-    procs = [Process("P1", 0, 6, 1), Process("P2", 0, 2, 2)]
-    r = priority_aging(procs, {"aging": 2})
-    assert r.timeline == [Slice("P1", 0, 4), Slice("P2", 4, 6), Slice("P1", 6, 8)]
-    assert r.waiting == {"P1": 2, "P2": 4}
-    assert r.avg_waiting == 3.0
-
-
-def test_rr_idle_gap():
-    procs = [Process("A", 0, 2), Process("B", 5, 1)]
-    r = round_robin(procs, {"quantum": 2})
-    assert r.timeline == [Slice("A", 0, 2), Slice(IDLE, 2, 5), Slice("B", 5, 6)]
-
-
 def test_rr_basic_example_quantum_2():
     procs = [Process("P1", 0, 5), Process("P2", 1, 3),
              Process("P3", 2, 8), Process("P4", 3, 6)]
@@ -44,3 +20,31 @@ def test_rr_new_arrival_goes_before_preempted_process():
     procs = [Process("A", 0, 4), Process("B", 2, 1)]
     r = round_robin(procs, {"quantum": 2})
     assert r.timeline == [Slice("A", 0, 2), Slice("B", 2, 3), Slice("A", 3, 5)]
+
+
+def test_rr_idle_gap():
+    procs = [Process("A", 0, 2), Process("B", 5, 1)]
+    r = round_robin(procs, {"quantum": 2})
+    assert r.timeline == [Slice("A", 0, 2), Slice(IDLE, 2, 5), Slice("B", 5, 6)]
+
+
+def test_priority_without_aging_picks_best_priority():
+    procs = [Process("A", 0, 4, 1), Process("L", 1, 2, 3), Process("H", 3, 2, 1)]
+    r = priority_aging(procs, {"aging": 0})
+    assert r.timeline == [Slice("A", 0, 4), Slice("H", 4, 6), Slice("L", 6, 8)]
+
+
+def test_priority_aging_lets_old_process_win():
+    # at t=4: L waited 3 -> priority 3-3=0, H waited 1 -> 1-1=0, tie goes to
+    # the earlier arrival (L)
+    procs = [Process("A", 0, 4, 1), Process("L", 1, 2, 3), Process("H", 3, 2, 1)]
+    r = priority_aging(procs, {"aging": 1})
+    assert r.timeline == [Slice("A", 0, 4), Slice("L", 4, 6), Slice("H", 6, 8)]
+    assert r.waiting == {"A": 0, "L": 3, "H": 3}
+
+
+def test_priority_idle_gap_and_equal_priority_tie():
+    procs = [Process("A", 0, 1, 2), Process("B", 3, 2, 2), Process("C", 3, 1, 2)]
+    r = priority_aging(procs, {"aging": 0})
+    assert r.timeline == [Slice("A", 0, 1), Slice(IDLE, 1, 3),
+                          Slice("B", 3, 5), Slice("C", 5, 6)]
