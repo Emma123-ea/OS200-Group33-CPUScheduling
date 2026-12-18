@@ -48,8 +48,35 @@ def sjf(processes, params):
 
 
 def srtf(processes, params):
-    # TODO: preemptive, check at every time unit for a shorter remaining time
-    raise NotImplementedError
+    """Preemptive SJF: at every time unit run the ready process with the
+    least remaining time. Ties: earlier arrival, then CSV order."""
+    remaining = {p.pid: p.burst for p in processes}
+    order = {p.pid: i for i, p in enumerate(processes)}
+    time = 0
+    timeline = []
+
+    def add(pid, start, end):
+        # merge with the previous slice if the same process keeps running
+        if timeline and timeline[-1].pid == pid and timeline[-1].end == start:
+            timeline[-1] = Slice(pid, timeline[-1].start, end)
+        else:
+            timeline.append(Slice(pid, start, end))
+
+    while any(remaining.values()):
+        ready = [p for p in processes
+                 if p.arrival <= time and remaining[p.pid] > 0]
+        if not ready:
+            next_time = min(p.arrival for p in processes if remaining[p.pid] > 0)
+            add(IDLE, time, next_time)
+            time = next_time
+            continue
+
+        p = min(ready, key=lambda p: (remaining[p.pid], p.arrival, order[p.pid]))
+        add(p.pid, time, time + 1)
+        remaining[p.pid] -= 1
+        time += 1
+
+    return build_result("SRTF", processes, timeline)
 
 
 ALGORITHMS = {"FCFS": fcfs, "SJF": sjf, "SRTF": srtf}
